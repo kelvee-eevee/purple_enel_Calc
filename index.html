@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>紫エネル・ドロー確率計算機</title>
+    <title>紫エネル用6エネル連打シミュレーター</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
@@ -26,7 +26,7 @@
     <nav class="bg-purple-900 text-white p-4 sticky top-0 z-50 shadow-md">
         <div class="max-w-2xl mx-auto flex items-center justify-between">
             <h1 class="text-lg font-black flex items-center gap-2 tracking-tight">
-                <i data-lucide="zap" class="text-yellow-400 w-5 h-5"></i> 紫エネル・確率計算機
+                <i data-lucide="zap" class="text-yellow-400 w-5 h-5"></i> 紫エネル用6エネル連打シミュレーター
             </h1>
             <div class="flex flex-col items-end">
                 <a href="https://x.com/kelvee_eevee" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold hover:text-purple-200 transition-colors flex items-center gap-1">
@@ -123,18 +123,18 @@
             
             <!-- メイン指標 -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="card-glass p-6 rounded-[2rem] shadow-md border-t-8 border-purple-600 text-center">
+                <div class="card-glass p-6 rounded-[2rem] shadow-md border-t-8 border-purple-600 text-center flex flex-col justify-center">
                     <h3 class="text-[10px] font-black text-slate-400 tracking-widest uppercase mb-1">3T 開始時</h3>
                     <div class="flex flex-col">
                         <span id="prob1" class="text-5xl font-black text-slate-800 tracking-tighter">--%</span>
-                        <span class="text-[10px] font-bold text-purple-500">6エネルを1枚以上保持</span>
+                        <span class="text-[10px] font-bold text-purple-500 mt-1">6エネルを1枚以上保持</span>
                     </div>
                 </div>
-                <div class="card-glass p-6 rounded-[2rem] shadow-md border-t-8 border-rose-500 text-center">
-                    <h3 class="text-[10px] font-black text-slate-400 tracking-widest uppercase mb-1">4T 開始時</h3>
+                <div class="card-glass p-6 rounded-[2rem] shadow-md border-t-8 border-rose-500 text-center flex flex-col justify-center">
+                    <h3 class="text-[10px] font-black text-slate-400 tracking-widest uppercase mb-1">6エネル連打率</h3>
                     <div class="flex flex-col text-rose-600">
                         <span id="prob2" class="text-5xl font-black tracking-tighter">--%</span>
-                        <span class="text-[10px] font-bold opacity-70">2枚以上保持（連打確定）</span>
+                        <span id="prob2Calc" class="text-[9px] font-mono opacity-60 mt-1"></span>
                     </div>
                 </div>
             </div>
@@ -238,7 +238,7 @@
                 t2End: { depth: 0, hit1: 0, hit2: 0, charDist: [0, 0, 0, 0] },
                 t3Start: { depth: 0, hit1: 0, hit2: 0, charDist: [0, 0, 0, 0] },
                 t3End: { depth: 0, hit1: 0, hit2: 0, charDist: [0, 0, 0, 0] },
-                t4Start: { depth: 0, hit1: 0, hit2: 0, charDist: [0, 0, 0, 0] }
+                t4Start: { depth: 0, hit1: 0, hit2: 0, charDist: [0, 0, 0, 0], strictHit2: 0 }
             };
 
             for(let i=0; i<c.iterations; i++) {
@@ -311,6 +311,7 @@
 
                 // T3 START
                 if(mountain.length > 0) hand.push(mountain.shift());
+                const t3StartTargetCount = hand.filter(card => card === 'T').length;
                 updateStat(stats.t3Start, hand, mountain, totalCharsPlayed);
 
                 // T3 END
@@ -336,6 +337,12 @@
                 // T4 START
                 if(mountain.length > 0) hand.push(mountain.shift());
                 updateStat(stats.t4Start, hand, mountain, totalCharsPlayed);
+
+                const t4StartTargetCount = hand.filter(card => card === 'T').length;
+                // 実戦の連打条件：3T開始時に1枚以上持っており、かつ4T開始時に2枚以上持っている
+                if (t3StartTargetCount >= 1 && t4StartTargetCount >= 2) {
+                    stats.t4Start.strictHit2++;
+                }
             }
 
             return Object.keys(stats).map(key => ({
@@ -343,8 +350,13 @@
                 label: getLabel(key),
                 depth: (stats[key].depth / c.iterations).toFixed(1),
                 prob1: (stats[key].hit1 / c.iterations * 100).toFixed(1),
+                // テーブルの「2枚以上」は従来の単純確率に戻す
                 prob2: (stats[key].hit2 / c.iterations * 100).toFixed(1),
-                charDist: stats[key].charDist.map(v => (v / c.iterations * 100).toFixed(1))
+                charDist: stats[key].charDist.map(v => (v / c.iterations * 100).toFixed(1)),
+                // 4TStart専用の特殊データ
+                strictProb: key === 't4Start' ? (stats.t4Start.strictHit2 / c.iterations * 100).toFixed(1) : null,
+                conditionalProb: key === 't4Start' ? (stats.t3Start.hit1 > 0 ? (stats.t4Start.strictHit2 / stats.t3Start.hit1 * 100).toFixed(1) : '0.0') : null,
+                t3StartProb1: key === 't4Start' ? (stats.t3Start.hit1 / c.iterations * 100).toFixed(1) : null
             }));
         }
 
@@ -364,8 +376,12 @@
         function updateUI(res, config) {
             const t3Start = res.find(r => r.id === 't3Start');
             const t4Start = res.find(r => r.id === 't4Start');
+            
             document.getElementById('prob1').innerText = t3Start.prob1 + '%';
-            document.getElementById('prob2').innerText = t4Start.prob2 + '%';
+            
+            // 実戦の連打率
+            document.getElementById('prob2').innerText = t4Start.strictProb + '%';
+            document.getElementById('prob2Calc').innerText = `(${t4Start.t3StartProb1}% × ${t4Start.conditionalProb}%)`;
 
             // テーブル更新
             const tbody = document.getElementById('turnTableBody');
@@ -417,8 +433,9 @@
             });
 
             document.getElementById('analysisText').innerHTML = `
-                掘削データと1コストキャラ登場数分布を照らし合わせることで、各ターン終了時の「盤面完成度」を把握できます。
-                特に2T終了時までに複数のキャラを並べられているかどうかが、その後の6エネル確保率 <b>${t3Start.prob1}%</b> に大きく影響します。
+                詳細テーブルのデータは純粋な累積確率を表示しています。
+                上部のパネルでは、実戦に即した<b>「3T開始時に1枚目を確保し、その後4T開始時までに2枚目を確保する確率」</b>を算出しています。
+                式：(3T開始時確保率) × (追加で引ける確率)
             `;
         }
         updateTotal();
