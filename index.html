@@ -48,7 +48,8 @@
                         <li><b>1T:</b> 先1枚 / 後2枚 まで追加ドロー可</li>
                         <li><b>2T:</b> 追加3枚まで（うちキャラは最大2枚）</li>
                         <li><b>3T:</b> 追加7枚まで（キャラ1枚/イベント優先）</li>
-                        <li><b>その他:</b> 入力外のカードは「不純物」として自動補完されます。</li>
+                        <li><b>その他:</b> 入力外のカードは残り枠に自動補完します。マリガンは初手5枚に6エネルがなければすべて戻してシャッフルし、1回だけ引き直します。</li>
+                <li><b>集計:</b> 先攻1Tの通常ドローなし。開始時は通常ドロー後を指します。ライフ獲得・対戦相手・個別カードのコストや効果は上の追加ドロー条件以外に再現しません。</li>
                     </ul>
                 </div>
             </div>
@@ -62,58 +63,56 @@
                 </h2>
                 <div class="flex items-center gap-2 bg-slate-100 px-3 py-1 rounded-full">
                     <span class="text-[10px] font-bold text-slate-500 uppercase">残りの枠:</span>
-                    <span id="remainingCount" class="text-xs font-black text-indigo-600">6</span>
+                    <span id="remainingCount" role="status" class="text-xs font-black text-indigo-600">6</span>
                 </div>
             </div>
             
             <div class="p-5 space-y-4">
                 <div class="grid grid-cols-1 gap-3">
                     <div class="flex items-center justify-between p-3 bg-purple-50 rounded-2xl border border-purple-100">
-                        <p class="text-sm font-bold text-purple-900">6コスト エネル</p>
+                        <label for="targetCount" class="text-sm font-bold text-purple-900">6コスト エネル</label>
                         <div class="flex items-center gap-2">
-                            <input type="number" id="targetCount" value="8" min="0" max="50" oninput="updateTotal()" class="w-16 p-2 text-center font-black rounded-xl border-2 border-purple-200 outline-none">
+                            <input type="number" id="targetCount" value="8" min="0" max="50" step="1" inputmode="numeric" required oninput="settingsChanged()" class="w-16 p-2 text-center font-black rounded-xl border-2 border-purple-200 outline-none">
                         </div>
                     </div>
 
                     <div class="flex items-center justify-between p-3 bg-blue-50 rounded-2xl border border-blue-100">
-                        <p class="text-sm font-bold text-blue-900">1コス キャラ (1ドロー)</p>
+                        <label for="drawCharCount" class="text-sm font-bold text-blue-900">1コス キャラ (1ドロー)</label>
                         <div class="flex items-center gap-2">
-                            <input type="number" id="drawCharCount" value="16" min="0" max="50" oninput="updateTotal()" class="w-16 p-2 text-center font-black rounded-xl border-2 border-blue-200 outline-none">
+                            <input type="number" id="drawCharCount" value="16" min="0" max="50" step="1" inputmode="numeric" required oninput="settingsChanged()" class="w-16 p-2 text-center font-black rounded-xl border-2 border-blue-200 outline-none">
                         </div>
                     </div>
 
                     <div class="flex items-center justify-between p-3 bg-emerald-50 rounded-2xl border border-emerald-100">
-                        <p class="text-sm font-bold text-emerald-900">ドローイベント (1ドロー)</p>
+                        <label for="drawEventCount" class="text-sm font-bold text-emerald-900">ドローイベント (1ドロー)</label>
                         <div class="flex items-center gap-2">
-                            <input type="number" id="drawEventCount" value="20" min="0" max="50" oninput="updateTotal()" class="w-16 p-2 text-center font-black rounded-xl border-2 border-emerald-200 outline-none">
+                            <input type="number" id="drawEventCount" value="20" min="0" max="50" step="1" inputmode="numeric" required oninput="settingsChanged()" class="w-16 p-2 text-center font-black rounded-xl border-2 border-emerald-200 outline-none">
                         </div>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div class="space-y-1">
-                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">先攻 / 後攻</label>
-                        <select id="turnType" class="w-full p-3 rounded-2xl bg-slate-100 border-0 font-bold text-sm outline-none">
+                        <label for="turnType" class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">先攻 / 後攻</label>
+                        <select id="turnType" onchange="settingsChanged()" class="w-full p-3 rounded-2xl bg-slate-100 border-0 font-bold text-sm outline-none">
                             <option value="first">先攻</option>
                             <option value="second" selected>後攻</option>
                         </select>
                     </div>
                     <div class="space-y-1">
-                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">マリガン設定</label>
-                        <select id="mulliganLogic" class="w-full p-3 rounded-2xl bg-slate-100 border-0 font-bold text-sm outline-none">
+                        <label for="mulliganLogic" class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">マリガン設定</label>
+                        <select id="mulliganLogic" onchange="settingsChanged()" class="w-full p-3 rounded-2xl bg-slate-100 border-0 font-bold text-sm outline-none">
                             <option value="target">6エネル不在で実行</option>
                             <option value="none">マリガンなし</option>
                         </select>
                     </div>
                 </div>
                 
-                <div id="errorMsg" class="hidden text-[10px] font-bold text-rose-500 text-center bg-rose-50 p-2 rounded-xl">
-                    合計枚数が50枚を超えています
-                </div>
+                <p id="errorMsg" role="alert" class="hidden text-sm font-bold text-rose-800 text-center bg-rose-50 p-2 rounded-xl"></p>
             </div>
         </section>
 
-        <button onclick="calculate()" id="calcBtn" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-black py-5 rounded-[2rem] shadow-xl shadow-purple-200 transition-all flex items-center justify-center gap-3 active:scale-95 disabled:opacity-50 disabled:bg-slate-400">
+        <button onclick="calculate()" id="calcBtn" aria-describedby="errorMsg" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-black py-5 rounded-[2rem] shadow-xl shadow-purple-200 transition-all flex items-center justify-center gap-3 active:scale-95 disabled:opacity-50 disabled:bg-slate-400">
             <i data-lucide="play" class="w-6 h-6" id="calcIcon"></i>
             <span class="text-lg tracking-wider">シミュレーション実行</span>
         </button>
@@ -131,7 +130,7 @@
                     </div>
                 </div>
                 <div class="card-glass p-6 rounded-[2rem] shadow-md border-t-8 border-rose-500 text-center flex flex-col justify-center">
-                    <h3 class="text-[10px] font-black text-slate-400 tracking-widest uppercase mb-1">6エネル連打率</h3>
+                    <h3 class="text-[10px] font-black text-slate-400 tracking-widest uppercase mb-1">3T→4Tの確保率</h3>
                     <div class="flex flex-col text-rose-600">
                         <span id="prob2" class="text-5xl font-black tracking-tighter">--%</span>
                         <span id="prob2Calc" class="text-[9px] font-mono opacity-60 mt-1"></span>
@@ -151,7 +150,7 @@
                         <thead class="bg-white text-slate-400">
                             <tr class="text-left">
                                 <th class="p-3 border-b">タイミング</th>
-                                <th class="p-3 border-b">平均山札掘削</th>
+                                <th class="p-3 border-b">平均で引いた枚数（初手込み）</th>
                                 <th class="p-3 border-b text-purple-600">6エネル(1+)</th>
                                 <th class="p-3 border-b text-rose-500">6エネル(2+)</th>
                             </tr>
@@ -181,54 +180,73 @@
     </main>
 
     <script>
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons();
+
+        const DECK_SIZE = 50;
+        const COUNT_FIELDS = ['targetCount', 'drawCharCount', 'drawEventCount'];
+        let settingsRevision = 0;
+        let calculating = false;
+
+        function readCounts() {
+            const fields = COUNT_FIELDS.map(id => document.getElementById(id));
+            const invalid = fields.find(field => !field.checkValidity());
+            if (invalid) return { invalid, error: '各枚数は0〜50の整数で入力してください。' };
+            const counts = fields.map(field => field.valueAsNumber);
+            const total = counts.reduce((a, b) => a + b, 0);
+            const error = total > DECK_SIZE ? `合計が${total}枚です。デッキ50枚に収まるように${total - DECK_SIZE}枚減らしてください。` : '';
+            return { counts, total, error };
+        }
 
         function updateTotal() {
-            const t = parseInt(document.getElementById('targetCount').value) || 0;
-            const c = parseInt(document.getElementById('drawCharCount').value) || 0;
-            const e = parseInt(document.getElementById('drawEventCount').value) || 0;
-            const total = t + c + e;
-            const remaining = 50 - total;
-            
+            const current = readCounts();
             const remEl = document.getElementById('remainingCount');
             const errEl = document.getElementById('errorMsg');
-            const btn = document.getElementById('calcBtn');
+            remEl.textContent = current.error ? '—' : String(DECK_SIZE - current.total);
+            remEl.classList.toggle('text-rose-800', Boolean(current.error));
+            errEl.textContent = current.error;
+            errEl.classList.toggle('hidden', !current.error);
+            document.getElementById('calcBtn').disabled = calculating || Boolean(current.error);
+            return current;
+        }
 
-            remEl.innerText = remaining >= 0 ? remaining : 0;
-            
-            if (total > 50) {
-                remEl.classList.add('text-rose-600');
-                errEl.classList.remove('hidden');
-                btn.disabled = true;
-            } else {
-                remEl.classList.remove('text-rose-600');
-                errEl.classList.add('hidden');
-                btn.disabled = false;
-            }
+        function settingsChanged() {
+            settingsRevision++;
+            document.getElementById('resultArea').classList.add('hidden');
+            updateTotal();
         }
 
         function calculate() {
-            const btn = document.getElementById('calcBtn');
+            if (calculating) return;
+            const current = updateTotal();
+            if (current.error) {
+                current.invalid?.reportValidity();
+                return;
+            }
+            const [target, drawChar, drawEvent] = current.counts;
             const icon = document.getElementById('calcIcon');
-            btn.disabled = true;
-            icon.classList.add('animate-spin');
-
             const config = {
-                deckSize: 50,
-                target: parseInt(document.getElementById('targetCount').value) || 0,
-                drawChar: parseInt(document.getElementById('drawCharCount').value) || 0,
-                drawEvent: parseInt(document.getElementById('drawEventCount').value) || 0,
+                deckSize: DECK_SIZE,
+                target, drawChar, drawEvent,
                 turnType: document.getElementById('turnType').value,
                 mulligan: document.getElementById('mulliganLogic').value,
                 iterations: 30000
             };
+            const revision = settingsRevision;
+            calculating = true;
+            document.getElementById('calcBtn').disabled = true;
+            icon?.classList.add('animate-spin');
 
             setTimeout(() => {
-                const results = runVerifiedSimulation(config);
-                updateUI(results, config);
-                document.getElementById('resultArea').classList.remove('hidden');
-                btn.disabled = false;
-                icon.classList.remove('animate-spin');
+                try {
+                    if (revision !== settingsRevision) return;
+                    const results = runVerifiedSimulation(config);
+                    updateUI(results, config);
+                    document.getElementById('resultArea').classList.remove('hidden');
+                } finally {
+                    calculating = false;
+                    icon?.classList.remove('animate-spin');
+                    updateTotal();
+                }
             }, 100);
         }
 
@@ -246,7 +264,7 @@
                 for(let j=0; j<c.target; j++) deck.push('T');
                 for(let j=0; j<c.drawChar; j++) deck.push('C');
                 for(let j=0; j<c.drawEvent; j++) deck.push('E');
-                while(deck.length < 50) deck.push('X');
+                while(deck.length < c.deckSize) deck.push('X');
 
                 const shuffle = (arr) => {
                     for(let j=arr.length-1; j>0; j--) {
@@ -283,7 +301,7 @@
                         u1++;
                     } else break;
                 }
-                updateStat(stats.t1End, hand, mountain, totalCharsPlayed);
+                updateStat(stats.t1End, hand, mountain, totalCharsPlayed, c.deckSize);
 
                 // T2
                 if(mountain.length > 0) hand.push(mountain.shift());
@@ -307,12 +325,12 @@
                         u2++;
                     } else break;
                 }
-                updateStat(stats.t2End, hand, mountain, totalCharsPlayed);
+                updateStat(stats.t2End, hand, mountain, totalCharsPlayed, c.deckSize);
 
                 // T3 START
                 if(mountain.length > 0) hand.push(mountain.shift());
                 const t3StartTargetCount = hand.filter(card => card === 'T').length;
-                updateStat(stats.t3Start, hand, mountain, totalCharsPlayed);
+                updateStat(stats.t3Start, hand, mountain, totalCharsPlayed, c.deckSize);
 
                 // T3 END
                 let limit3T = 7;
@@ -332,11 +350,11 @@
                         u3++;
                     } else break;
                 }
-                updateStat(stats.t3End, hand, mountain, totalCharsPlayed);
+                updateStat(stats.t3End, hand, mountain, totalCharsPlayed, c.deckSize);
 
                 // T4 START
                 if(mountain.length > 0) hand.push(mountain.shift());
-                updateStat(stats.t4Start, hand, mountain, totalCharsPlayed);
+                updateStat(stats.t4Start, hand, mountain, totalCharsPlayed, c.deckSize);
 
                 const t4StartTargetCount = hand.filter(card => card === 'T').length;
                 // 実戦の連打条件：3T開始時に1枚以上持っており、かつ4T開始時に2枚以上持っている
@@ -355,14 +373,15 @@
                 charDist: stats[key].charDist.map(v => (v / c.iterations * 100).toFixed(1)),
                 // 4TStart専用の特殊データ
                 strictProb: key === 't4Start' ? (stats.t4Start.strictHit2 / c.iterations * 100).toFixed(1) : null,
-                conditionalProb: key === 't4Start' ? (stats.t3Start.hit1 > 0 ? (stats.t4Start.strictHit2 / stats.t3Start.hit1 * 100).toFixed(1) : '0.0') : null,
+                conditionalProb: key === 't4Start' && stats.t3Start.hit1 > 0
+                ? (stats.t4Start.strictHit2 / stats.t3Start.hit1 * 100).toFixed(1) : null,
                 t3StartProb1: key === 't4Start' ? (stats.t3Start.hit1 / c.iterations * 100).toFixed(1) : null
             }));
         }
 
-        function updateStat(stat, hand, mountain, chars) {
+        function updateStat(stat, hand, mountain, chars, deckSize) {
             const hCount = hand.filter(c => c === 'T').length;
-            stat.depth += (50 - mountain.length);
+            stat.depth += deckSize - mountain.length;
             if(hCount >= 1) stat.hit1++;
             if(hCount >= 2) stat.hit2++;
             stat.charDist[Math.min(chars, 3)]++;
@@ -381,7 +400,9 @@
             
             // 実戦の連打率
             document.getElementById('prob2').innerText = t4Start.strictProb + '%';
-            document.getElementById('prob2Calc').innerText = `(${t4Start.t3StartProb1}% × ${t4Start.conditionalProb}%)`;
+            document.getElementById('prob2Calc').innerText = t4Start.conditionalProb === null
+                ? '3T時点で1枚以上の試行なし'
+                : `3Tで1枚以上 ${t4Start.t3StartProb1}% × そのうち4Tで計2枚以上 ${t4Start.conditionalProb}%`;
 
             // テーブル更新
             const tbody = document.getElementById('turnTableBody');
@@ -433,9 +454,8 @@
             });
 
             document.getElementById('analysisText').innerHTML = `
-                詳細テーブルのデータは純粋な累積確率を表示しています。
-                上部のパネルでは、実戦に即した<b>「3T開始時に1枚目を確保し、その後4T開始時までに2枚目を確保する確率」</b>を算出しています。
-                式：(3T開始時確保率) × (追加で引ける確率)
+                表の「2枚以上」はそれぞれの時点での手札枚数。上部の「3T→4T」は<b>3Tの通常ドロー後に1枚以上、かつ4Tの通常ドロー後までに計2枚以上引けた割合</b>です。3Tですでに2枚持っている場合も含みます。
+                30,000回の試行による推定で、場に出せるかどうかは判定しません。
             `;
         }
         updateTotal();
